@@ -27,6 +27,7 @@ const imagen = new URL('/compartir.jpg', Astro.site);
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="sitemap" href="/sitemap-index.xml" />
+    {import.meta.env.PUBLIC_SUPABASE_URL && <link rel="preconnect" href={new URL(import.meta.env.PUBLIC_SUPABASE_URL).origin} crossorigin />}
 
     <!-- Vista previa al compartir -->
     <meta property="og:type" content="website" />

@@ -56,7 +56,7 @@ import { WHATSAPP } from '../data/perfumes';
 </section>
 
 <script>
-  import { leerCatalogo, type PerfumeCatalogo } from '../scripts/supabase';
+  import { leerCatalogo, cargarFoto, type PerfumeCatalogo } from '../scripts/supabase';
   import { recomendar, type Criterios } from '../scripts/recomendador';
   import { pedido } from '../scripts/pedido';
   import { medir } from '../scripts/medir';
@@ -109,7 +109,8 @@ import { WHATSAPP } from '../data/perfumes';
     li.style.setProperty('--orden', String(i));
     const foto = el('span', 'reco__foto');
     if (p.foto_url) {
-      const img = el('img'); img.src = p.foto_url; img.alt = ''; img.width = 88; img.height = 88; img.loading = 'lazy'; img.decoding = 'async';
+      const img = el('img'); img.alt = ''; img.width = 88; img.height = 88; img.loading = 'lazy'; img.decoding = 'async';
+      cargarFoto(img, p.foto_url, () => foto.replaceChildren(el('span', 'reco__marca', casa(p.nombre))));
       foto.append(img);
     } else foto.append(el('span', 'reco__marca', casa(p.nombre)));
     // Toda la tarjeta abre la ficha, menos "Agregar"

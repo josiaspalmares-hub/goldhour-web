@@ -66,7 +66,7 @@ import { WHATSAPP } from '../data/perfumes';
 </section>
 
 <script>
-  import { leerCatalogo, descripcion, ESTADOS, type PerfumeCatalogo } from '../scripts/supabase';
+  import { leerCatalogo, cargarFoto, descripcion, ESTADOS, type PerfumeCatalogo } from '../scripts/supabase';
   import { pedido } from '../scripts/pedido';
   import { medir } from '../scripts/medir';
   import { formatoUsd } from '../scripts/tasa';
@@ -102,12 +102,16 @@ import { WHATSAPP } from '../data/perfumes';
   // Sin foto: placa con la marca, nunca una foto falsa
   function visual(p: PerfumeCatalogo, ancho = 400) {
     const caja = el('span', 'tarjeta__visual');
+    const placa = () => {
+      caja.classList.add('tarjeta__visual--placa');
+      caja.replaceChildren(el('span', 'placa__marca', casa(p.nombre)), el('span', 'placa__linea'));
+    };
     if (p.foto_url) {
-      const img = el('img'); img.src = p.foto_url; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.width = ancho;
+      const img = el('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.width = ancho;
+      cargarFoto(img, p.foto_url, placa);
       caja.append(img);
     } else {
-      caja.classList.add('tarjeta__visual--placa');
-      caja.append(el('span', 'placa__marca', casa(p.nombre)), el('span', 'placa__linea'));
+      placa();
     }
     return caja;
   }

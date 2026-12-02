@@ -39,15 +39,65 @@ export function leerCatalogo(): Promise<PerfumeCatalogo[]> {
   return pedido;
 }
 
+const CLAVE_CACHE = 'gh:catalogo:v1';
+const VIGENCIA_MS = 10 * 60 * 1000;
+
+interface CopiaCatalogo { t: number; datos: PerfumeCatalogo[] }
+
+function leerCopia(): CopiaCatalogo | null {
+  try {
+    const crudo = localStorage.getItem(CLAVE_CACHE);
+    return crudo ? (JSON.parse(crudo) as CopiaCatalogo) : null;
+  } catch {
+    return null; // almacenamiento bloqueado o copia dañada: se pide de nuevo
+  }
+}
+
+function guardarCopia(datos: PerfumeCatalogo[]) {
+  try {
+    localStorage.setItem(CLAVE_CACHE, JSON.stringify({ t: Date.now(), datos }));
+  } catch {
+    // sin espacio o bloqueado: la web funciona igual, solo sin caché
+  }
+}
+
 async function pedirCatalogo(): Promise<PerfumeCatalogo[]> {
+  const copia = leerCopia();
+  if (copia && Date.now() - copia.t < VIGENCIA_MS) return copia.datos;
+
   const { url, key } = config();
   const campos = 'id,slug,nombre,categoria,precio_usd,familia,notas,estado,destacado,foto_url';
-  const res = await fetch(`${url}/rest/v1/perfumes?select=${campos}&order=destacado.desc,nombre.asc`, {
-    headers: { apikey: key },
-    signal: AbortSignal.timeout(10000),
+  try {
+    const res = await fetch(`${url}/rest/v1/perfumes?select=${campos}&order=destacado.desc,nombre.asc`, {
+      headers: { apikey: key },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) throw new Error(`El catálogo respondió ${res.status}`);
+    const datos: PerfumeCatalogo[] = await res.json();
+    guardarCopia(datos);
+    return datos;
+  } catch (error) {
+    // Supabase lento o caído: se muestra la última copia si existe, y se avisa en consola
+    if (copia) {
+      console.warn('Catálogo en vivo no disponible, se usa la última copia guardada:', error);
+      return copia.datos;
+    }
+    throw error;
+  }
+}
+
+/** Foto con un reintento; si sigue fallando, avisa para poner la placa de la marca. */
+export function cargarFoto(img: HTMLImageElement, src: string, alFallar: () => void) {
+  let reintento = false;
+  img.addEventListener('error', () => {
+    if (!reintento) {
+      reintento = true;
+      img.src = `${src}${src.includes('?') ? '&' : '?'}r=1`;
+    } else {
+      alFallar();
+    }
   });
-  if (!res.ok) throw new Error(`El catálogo respondió ${res.status}`);
-  return res.json();
+  img.src = src;
 }
 
 /** Descripción como en Kyte */
