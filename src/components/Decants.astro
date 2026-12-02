@@ -22,7 +22,7 @@ import { fotoDe } from '../data/fotos';
       {decants.map((p) => (
         <li class="decant" id={p.id} data-producto data-elegido={p.tamanos[0].etiqueta}>
           <span class="decant__foto">
-            <Image class="decant__frasco" src={fotoDe(p.foto ?? p.id)} alt="" width={420} format="webp" loading="lazy" />
+            <Image class="decant__frasco" src={fotoDe(p.foto ?? p.id)} alt="" width={360} quality={60} format="webp" loading="lazy" />
             <span class="decant__frasquitos"><Frasquitos /></span>
           </span>
 

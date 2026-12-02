@@ -38,7 +38,7 @@ const filtros = [
         return (
           <li class="tarjeta" id={p.id} data-para={p.para} data-producto>
             <span class="tarjeta__foto">
-              <Image src={fotoDe(p.foto ?? p.id)} alt="" width={420} format="webp" loading="lazy" />
+              <Image src={fotoDe(p.foto ?? p.id)} alt="" width={360} quality={60} format="webp" loading="lazy" />
             </span>
             <p class="etiqueta tarjeta__casa">{p.casa}</p>
             <!-- Toda la tarjeta abre la ficha, menos "Agregar" -->
