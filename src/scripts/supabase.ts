@@ -1,4 +1,5 @@
 // Supabase con la clave publicable; los permisos los decide RLS
+import fotosLocales from '../data/fotos-locales.json';
 
 export const SUPABASE_URL = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
 export const SUPABASE_KEY = import.meta.env.PUBLIC_SUPABASE_KEY as string | undefined;
@@ -61,11 +62,17 @@ function guardarCopia(datos: PerfumeCatalogo[]) {
   }
 }
 
-/** En producción las fotos se piden por /fotos/…, que Vercel guarda en caché cerca del visitante (Supabase tardaba de 2 a 7 s). */
+/**
+ * Las fotos del catálogo ya están copiadas en /fotos/ (archivos estáticos del CDN de Vercel, rápidos en Venezuela).
+ * Las fotos nuevas subidas desde el panel siguen viniendo de Supabase hasta la próxima copia (scripts/bajar-fotos.py).
+ */
+const FOTOS_LOCALES = new Set<string>(fotosLocales);
 function enrutarFotos(perfumes: PerfumeCatalogo[], urlSupabase: string): PerfumeCatalogo[] {
-  if (!import.meta.env.PROD) return perfumes;
   const prefijo = `${urlSupabase}/storage/v1/object/public/fotos/`;
-  return perfumes.map((p) => (p.foto_url?.startsWith(prefijo) ? { ...p, foto_url: `/fotos/${p.foto_url.slice(prefijo.length)}` } : p));
+  return perfumes.map((p) => {
+    const ruta = p.foto_url?.startsWith(prefijo) ? p.foto_url.slice(prefijo.length) : null;
+    return ruta && FOTOS_LOCALES.has(ruta) ? { ...p, foto_url: `/fotos/${ruta}` } : p;
+  });
 }
 
 async function pedirCatalogo(): Promise<PerfumeCatalogo[]> {

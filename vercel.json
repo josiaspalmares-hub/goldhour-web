@@ -47,11 +47,5 @@
         }
       ]
     }
-  ],
-  "rewrites": [
-    {
-      "source": "/fotos/:path*",
-      "destination": "https://fzsuttgdgajayiovsamr.supabase.co/storage/v1/object/public/fotos/:path*"
-    }
   ]
 }
