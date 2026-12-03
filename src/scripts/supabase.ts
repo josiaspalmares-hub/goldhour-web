@@ -39,7 +39,7 @@ export function leerCatalogo(): Promise<PerfumeCatalogo[]> {
   return pedido;
 }
 
-const CLAVE_CACHE = 'gh:catalogo:v1';
+const CLAVE_CACHE = 'gh:catalogo:v2';
 const VIGENCIA_MS = 10 * 60 * 1000;
 
 interface CopiaCatalogo { t: number; datos: PerfumeCatalogo[] }
@@ -61,6 +61,13 @@ function guardarCopia(datos: PerfumeCatalogo[]) {
   }
 }
 
+/** En producción las fotos se piden por /fotos/…, que Vercel guarda en caché cerca del visitante (Supabase tardaba de 2 a 7 s). */
+function enrutarFotos(perfumes: PerfumeCatalogo[], urlSupabase: string): PerfumeCatalogo[] {
+  if (!import.meta.env.PROD) return perfumes;
+  const prefijo = `${urlSupabase}/storage/v1/object/public/fotos/`;
+  return perfumes.map((p) => (p.foto_url?.startsWith(prefijo) ? { ...p, foto_url: `/fotos/${p.foto_url.slice(prefijo.length)}` } : p));
+}
+
 async function pedirCatalogo(): Promise<PerfumeCatalogo[]> {
   const copia = leerCopia();
   if (copia && Date.now() - copia.t < VIGENCIA_MS) return copia.datos;
@@ -73,7 +80,7 @@ async function pedirCatalogo(): Promise<PerfumeCatalogo[]> {
       signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) throw new Error(`El catálogo respondió ${res.status}`);
-    const datos: PerfumeCatalogo[] = await res.json();
+    const datos = enrutarFotos(await res.json() as PerfumeCatalogo[], url);
     guardarCopia(datos);
     return datos;
   } catch (error) {
